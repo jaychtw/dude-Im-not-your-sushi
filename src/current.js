@@ -73,7 +73,7 @@ void main(){
   pool+=vec3(.175,.27,.21)*pow(caustic.a,3.)*(.22+.78*cover);
   vec3 col=mix(pool,ref,.22+.54*glare);
   col+=vec3(1.,.88,.66)*shimmer;
-  float wake=0.,shade=0.,magic=0.;
+  float wake=0.,shade=0.,magic=0.,submerged=0.;
   for(int i=0;i<8;i++){
     vec4 a=wakes[i];
     float trail=a.y-s;
@@ -82,6 +82,7 @@ void main(){
     float fan=smoothstep(-1.2,.65,trail)*(1.-smoothstep(1.,6.8,trail))*a.z;
     wake+=fan*(inWake+.52*max(0.,1.-gap));
     shade+=max(0.,1.-length(vec2(gap*1.1,trail*.51)));
+    if(i==0)submerged=max(0.,1.-length(vec2(gap*.54,trail*.33)))*(1.-min(1.,a.z));
   }
   col*=1.-min(.46,shade*.55);
   for(int i=0;i<3;i++){
@@ -102,7 +103,7 @@ void main(){
     col=mix(col,foam,fall);
   }
   col+=vec3(.10,1.,.93)*magic;
-  gl_FragColor=vec4(mix(col,vec3(.88,.86,.75),smoothstep(38.,143.,dist)),clamp(.94-shade*.19+.19*fall+.09*suds,.66,1.));
+  gl_FragColor=vec4(mix(col,vec3(.88,.86,.75),smoothstep(38.,143.,dist)),clamp(.94-shade*.19+.19*fall+.09*suds-submerged*.41,.34,1.));
 }`;
 window.makeCurrent=function(scene,renderer){
   const sheet=new T.Group(); scene.add(sheet);
@@ -113,7 +114,7 @@ window.makeCurrent=function(scene,renderer){
     wakes:{value:Array.from({length:8},()=>new T.Vector4())},eddies:{value:Array.from({length:3},()=>new T.Vector3())}};
   const mat=new T.ShaderMaterial({uniforms,vertexShader,fragmentShader,transparent:true,side:T.DoubleSide,depthWrite:false});
   for(let start=-40;start<1360;start+=40){
-    const cols=44, rows=200;
+    const cols=36,rows=R.falls.some(f=>f.s>=start&&f.s<=start+40)?200:112;
     const g=new T.PlaneGeometry(22,40,cols,rows),a=g.attributes;
     for(let i=0;i<a.position.count;i++){
       const s=start+40*(1-a.uv.getY(i)),x=a.position.getX(i);
@@ -132,7 +133,7 @@ window.makeCurrent=function(scene,renderer){
   const dir=new T.Vector3();
   return function update(camera,race,time,quality){
     const s=race.player.s;
-    sheet.children.forEach(m=>m.visible=m.userData.s>s-60&&m.userData.s<s+136);
+    sheet.children.forEach(m=>m.visible=m.userData.s>s-48&&m.userData.s<s+136);
     uniforms.clock.value=time%512;
     race.racers.forEach((p,i)=>uniforms.wakes.value[i].set(p.x,p.s,Math.max(0,1-Math.abs(p.y)*1.35)*(.39+Math.min(.98,p.v*.062)),p.vx*.041));
     let i=0;

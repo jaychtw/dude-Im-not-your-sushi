@@ -444,6 +444,12 @@
       for(const {o,g,arc,x,y} of props){
         const d=o.s-p.s;
         g.visible=d>=-14&&d<110;
+        if(o.type==='bear'&&d<-.75){
+          // When the player clears the paw, send the bear back to its ledge.
+          // Drop it from the near plane before it can obscure the chase view.
+          g.visible=d>-4.3;
+          g.position.y=R.level(o.s+.75)-3.9*ease((-d-1.)/3.25);
+        }else if(o.type==='bear')g.position.y=R.level(o.s+.75);
         if(!g.visible)continue;
         if(arc){
           arc.visible=d>-.11&&d<43;

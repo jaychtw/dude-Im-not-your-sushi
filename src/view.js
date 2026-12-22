@@ -24,7 +24,7 @@ function gates(scene){
     const s=R.zones[i]+(i===0?24:i===3?36:0);
     const g=new T.Group(),end=i===6;
     g.position.set(R.center(s),R.level(s),-s);g.rotation.y=-Math.atan(slope(s));root.add(g);
-    const [x,y,l]=end?[0,6.25,9]:[i%2? -5.9:5.9,3.0,4.55];
+    const [x,y,l]=end?[0,6.25,9]:[i%2? -6.65:6.65,3.1,4.40];
     if(end){
       for(const side of [-1,1]){
         beam(g,side*7,3,0,.45,8,.45,wood);
@@ -65,7 +65,10 @@ function gates(scene){
   }
   return function(s,t,zh){
     for(let o of signs){
-      o.g.visible=o.s>s-7&&o.s<s+85;
+      // Retract a bank sign as the camera draws level with it.
+      const d=o.s-s;
+      o.g.visible=d>-1&&d<85;
+      o.g.scale.setScalar(o.s===1200?1:clamp((d+1)/5));
       o.sign.material.map=o.maps[+zh];
     }
     for(let {a,f,i} of puffs){
@@ -78,7 +81,7 @@ function gates(scene){
   };
 }
 function drops(scene){
-  const size=1500,xyz=new Float32Array(size*3),props=new Float32Array(size*2);
+  const size=1800,xyz=new Float32Array(size*3),props=new Float32Array(size*2);
   const g=new T.BufferGeometry(),p=new T.BufferAttribute(xyz,3),meta=new T.BufferAttribute(props,2);g.setAttribute('position',p);g.setAttribute('meta',meta);
   const m=new T.ShaderMaterial({
     transparent:true,depthWrite:false,uniforms:{pixel:{value:500}},vertexShader:`
@@ -138,6 +141,12 @@ function drops(scene){
         push(R.center(o.s)+o.x+cos(a)*(1.46-q*.45),R.level(o.s)+q*.84,-o.s+sin(a)*(1.46-q*.45),.04+.03*sin(i),1-q);
       }
     }
+    if(s>1120){
+      for(let i=0;i<200;i++){
+        const k=i*16.824+t*.58,a=(i*.736+t*.48)%1,rad=4.68+.38*sin(i*.38)+a*.52;
+        push(R.center(1204)+sin(k)*rad,R.level(1204)+a*(1.4+1.2*sin(i*.21)),-1204+cos(k)*rad,.07+.052*cos(i),.92*(1-a));
+      }
+    }
     p.needsUpdate=meta.needsUpdate=true;g.setDrawRange(0,k);
   }
   return {update,burst,reset(){particles=[];}};
@@ -168,7 +177,7 @@ window.makeView=function(renderer,skyImage){
   const pack=[],modelsById=new Map();
   function build(race){
     const skyMap=new T.Texture(skyImage);skyMap.encoding=T.sRGBEncoding;skyMap.minFilter=T.LinearFilter;skyMap.generateMipmaps=false;skyMap.needsUpdate=true;
-    sky=new T.Mesh(new T.PlaneGeometry(668,278,40,21),new T.MeshBasicMaterial({map:skyMap,fog:false,depthWrite:false}));sky.renderOrder=-30;scene.add(sky);
+    sky=new T.Mesh(new T.PlaneGeometry(668,278,96,52),new T.MeshBasicMaterial({map:skyMap,fog:false,depthWrite:false}));sky.renderOrder=-30;scene.add(sky);
     banks=window.makeBanks(scene);
     obstacles=window.makeHazards(scene,race);
     dam=window.makeDam(scene);updateGates=gates(scene);
@@ -217,7 +226,7 @@ window.makeView=function(renderer,skyImage){
     const offset=portrait?.46:1.34;
     const dist=portrait?6.2:5.64;
     const dx=clamp(-p.x*.19+offset,-1.1,1.45);
-    const desiredX=R.center(s)+p.x-turn*dist+dx;
+    const desiredX=R.center(s-dist)+clamp(p.x+dx,-6.16,6.16);
     viewLevel=first?level:viewLevel+(level-viewLevel)*ease;
     lookX=first?desiredX:lookX+(desiredX-lookX)*(1-Math.exp(-dt*16));
     const shake=calm?0:max(0,p.hit-.26);
